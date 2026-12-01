@@ -20,6 +20,7 @@
 #include "lang.h"
 #include "menu_common.h"
 #include "menu_main.h"
+#include "platform.h"
 #include "ui/ui_anim.h"
 #include "ui/ui_sdl.h"
 #include "ui/ui_util.h"
@@ -1256,6 +1257,16 @@ void vpi_menu_game_start(vui_context_t *vui, void *v)
         // TODO: `state` does not get freed if
         const int cancel_btn_w = BTN_SZ*3;
         int cancel_btn = vui_button_create(vui, scrw/2 - cancel_btn_w/2, scrh * 3 / 5, cancel_btn_w, BTN_SZ, lang(VPI_LANG_CANCEL_BTN), 0, VUI_BUTTON_STYLE_BUTTON, fglayer, cancel_connect, (void *) (intptr_t) fglayer);
+
+        if (vpi_config.region == VANILLA_REGION_AMERICA && vpi_config.) {
+            // US allows Wi-Fi channels that EU/JP don't. If the Wi-Fi regulatory
+            // domain is non-US, it may not be able to find the Wii U since it
+            // may be broadcasting on a US-only channel. Check if our regulatory
+            // domain is US, and if not, show a warning to the user.
+            if (is_wifi_reg_dom_non_us(vpi_config.wireless_interface)) {
+                vui_label_create(vui, 0, scrh/5*4, scrw, scrh, lang(VPI_LANG_US_REG_DOMAIN), vui_color_create(0.5f, 0.5f, 0.5f, 1), VUI_FONT_SIZE_SMALL, fglayer);
+            }
+        }
 
         vui_transition_fade_layer_in(vui, fglayer, 0, 0);
 

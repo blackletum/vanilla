@@ -712,6 +712,14 @@ if (LINUX)
         target_compile_definitions(vanillagui PRIVATE VANILLA_ONBOARD_AVAILABLE)
         target_link_libraries(vanillagui PRIVATE PkgConfig::ONBOARD_GIO)
     endif()
+
+    find_package(LibNL)
+    target_include_directories(vanillagui PRIVATE ${LibNL_INCLUDE_DIR})
+    target_link_libraries(vanillagui PRIVATE
+        ${LibNL_LIBRARY}
+        ${LibNL_GENL_LIBRARY}
+    )
+    target_compile_definitions(vanillagui PRIVATE LIBNL_AVAILABLE)
 endif()
 
 if (APPLE)

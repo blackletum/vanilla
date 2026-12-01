@@ -14,4 +14,6 @@ void vpi_asset_filename(char *buf, size_t size, const char *type, const char *fi
 
 void *vpi_start_process(const char **args);
 
+int is_wifi_reg_dom_non_us(const char *interface);
+
 #endif // VANILLA_PI_PLATFORM_H

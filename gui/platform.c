@@ -54,3 +54,80 @@ void vpi_asset_filename(char *buf, size_t size, const char *type, const char *fi
     SDL_free(base_path);
 #endif
 }
+
+#ifdef __linux__
+#include <linux/nl80211.h>
+#include <netlink/netlink.h>
+#include <netlink/msg.h>
+#include <netlink/attr.h>
+#include <netlink/genl/ctrl.h>
+#include <netlink/genl/genl.h>
+
+static int read_country(struct nl_msg *msg, void *result)
+{
+    struct nlattr *a[NL80211_ATTR_MAX + 1];
+
+    if (genlmsg_parse(nlmsg_hdr(msg), 0, a, NL80211_ATTR_MAX, NULL) == 0
+        && a[NL80211_ATTR_REG_ALPHA2]
+        && nla_len(a[NL80211_ATTR_REG_ALPHA2]) >= 2) {
+        *(int *)result = memcmp(nla_data(a[NL80211_ATTR_REG_ALPHA2]), "US", 2) != 0;
+    }
+    return NL_OK;
+}
+#endif
+
+int is_wifi_reg_dom_non_us(const char *interface)
+{
+    int result = 0;
+#if defined(__linux__) && !defined(__ANDROID__)
+    char path[256];
+    unsigned int phy;
+
+    snprintf(path, sizeof(path), "/sys/class/net/%s/phy80211/index", interface);
+    FILE *f = fopen(path, "r");
+    if (!f) {
+        return 0;
+    }
+
+    int found = fscanf(f, "%u", &phy) == 1;
+    fclose(f);
+
+    if (!found) {
+        return 0;
+    }
+
+    struct nl_sock *sk = nl_socket_alloc();
+    struct nl_msg *msg = NULL;
+    int family;
+    if (!sk) {
+        return 0;
+    }
+
+    if (genl_connect(sk) < 0 || (family = genl_ctrl_resolve(sk, "nl80211")) < 0) {
+        goto done;
+    }
+
+    msg = nlmsg_alloc();
+    if (!msg
+        || !genlmsg_put(msg, NL_AUTO_PORT, NL_AUTO_SEQ, family, 0, 0, NL80211_CMD_GET_REG, 0)
+        || nla_put_u32(msg, NL80211_ATTR_WIPHY, phy) < 0
+        || nl_socket_modify_cb(sk, NL_CB_VALID, NL_CB_CUSTOM, read_country, &result) < 0) {
+        goto done;
+    }
+
+    if (nl_send_sync(sk, msg) < 0) {
+        result = 0;
+    }
+
+    msg = NULL; // Freed by nl_send_sync
+
+done:
+    if (msg) {
+        nlmsg_free(msg);
+    }
+
+    nl_socket_free(sk);
+#endif
+
+    return result;
+}

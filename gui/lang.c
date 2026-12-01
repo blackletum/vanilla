@@ -98,6 +98,8 @@ static const char *lang_str[] = {
     "Selected Wi-Fi device is no longer present on this system. Please choose another one in Vanilla's settings.",
     "Volume: Down",
     "Volume: Up",
+    "NOTE: Your Wi-Fi interface is set to a non-US regulatory domain. If your Wii U is a US console, it may be broadcasting on a channel that your Wi-Fi interface can't see. "
+        "If you have connection issues, try running \"sudo iw reg set US\"",
 };
 
 static_assert(sizeof(lang_str)/sizeof(const char *) == __VPI_LANG_T_COUNT, "Missing language entries");
